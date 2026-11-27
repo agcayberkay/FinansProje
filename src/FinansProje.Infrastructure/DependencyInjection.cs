@@ -1,4 +1,8 @@
+using FinansProje.Application.Accounts;
+using FinansProje.Application.Common;
+using FinansProje.Application.Customers;
 using FinansProje.Infrastructure.Persistence;
+using FinansProje.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,6 +19,11 @@ public static class DependencyInjection
         services.AddDbContext<FinansDbContext>(options =>
             options.UseNpgsql(connectionString)
                    .UseSnakeCaseNamingConvention());
+
+        // Scoped: her HTTP isteği kendi DbContext'ini (ve dolayısıyla kendi bağlantı/transaction'ını) kullanır.
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<ICustomerRepository, CustomerRepository>();
+        services.AddScoped<IAccountRepository, AccountRepository>();
 
         return services;
     }

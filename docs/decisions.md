@@ -66,6 +66,26 @@ Projede alınan teknik kararlar, gerekçeleri ve elenen alternatifler.
 - `(status = 'Pending') = (completed_at IS NULL)`.
 - Tüm FK'ler `ON DELETE RESTRICT`. PK'ler `GENERATED ALWAYS AS IDENTITY`, yani elle id verilemiyor.
 
+## K13. Application katmanı ve veri erişimi
+- **Seçilen:** Özellik klasörleri (`Customers/`, `Accounts/`), her birinde servis arayüzü ve implementasyonu, DTO'lar (`record`) ve FluentValidation validator'ları. Her aggregate için özel bir repository (`ICustomerRepository`, `IAccountRepository`) ve `IUnitOfWork`. Arayüzler Application'da, implementasyonlar Infrastructure'da.
+- **Neden:** Application, EF Core'u bilmiyor (Dependency Inversion). İleride gerekecek özel sorgular (`SELECT ... FOR UPDATE`) repository'nin doğal yeri. Unit testte sahte repository kullanılabiliyor.
+- **Elenen:** MediatR/CQRS (bu ölçekte gereksiz). Generic `IRepository<T>` (DbSet'in üzerine bir şey katmıyor). Application'ın DbContext'e doğrudan bağımlı olması.
+- Entity'ler API'den dönmüyor, DTO'ya çevriliyor. Böylece iç model ile API sözleşmesi birbirinden ayrışıyor ve over-posting riski kalmıyor.
+
+## K14. Validasyon ve hata yanıtları
+- Format kontrolleri FluentValidation ile yapılıyor: TCKN algoritması, e-posta, telefon, uzunluklar. İş kuralları Domain'de.
+- `GlobalExceptionHandler` (IExceptionHandler) tüm hataları ProblemDetails (RFC 7807) formatında ve bir `code` alanıyla döndürüyor: validasyon 400, bulunamadı 404, çakışma 409, iş kuralı 422, diğer her şey 500 (iç detay sızdırılmadan, loglanarak).
+- Mükerrer kayıt: önce "var mı?" kontrolüyle anlamlı bir mesaj veriliyor. Eşzamanlı isteklerde ise Postgres'in `23505` unique hatası `UnitOfWork` içinde `DuplicateKeyException`'a çevriliyor ve 409 dönüyor. Bu sayede Application, Npgsql'i bilmiyor.
+- Durum isteği `bool? IsActive` alıyor. Alan gönderilmezse 400 dönülüyor; böylece kayıt yanlışlıkla pasife alınamıyor.
+
+## K15. Diğer
+- Hesap numarası: `RandomNumberGenerator` ile 16 haneli rastgele numara. Tahmin edilemiyor. Çakışma olursa en fazla 3 kez yeniden deneniyor.
+- Hesap açma kuralı `Customer.OpenAccount` içinde: pasif müşteriye hesap açılamıyor.
+- Sayfalama: `pageSize` en fazla 100 ile sınırlı ve sabit bir sıralama (`ORDER BY id`) kullanılıyor. Okuma sorguları `AsNoTracking`. DTO'ya projeksiyon, büyük veri setlerinin döndüğü geçmiş ve rapor sorgularında kullanılacak.
+- TCKN kişisel veri (KVKK): yanıtlarda maskeleniyor (`100******46`) ve URL'lerde kullanılmıyor.
+- Zaman: `TimeProvider` sayesinde testlerde sabit bir saat verilebiliyor.
+- Enum'lar JSON'da da string (`JsonStringEnumConverter`).
+
 ## K12. Connection string
 - **Seçilen:** Lokalde `dotnet user-secrets`, Docker'da `ConnectionStrings__Default` ortam değişkeni. Değer `appsettings.json` dosyasında yok.
 - **Neden:** Şifre repoya girmiyor. Ayar bulunamazsa uygulama başlarken açık bir hata mesajıyla duruyor (fail fast).

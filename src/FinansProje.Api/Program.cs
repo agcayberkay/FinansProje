@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using FinansProje.Api.ExceptionHandling;
+using FinansProje.Application;
 using FinansProje.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -7,16 +10,23 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("'ConnectionStrings:Default' ayarı bulunamadı.");
 
+builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);
 
-builder.Services.AddControllers();
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
+builder.Services.AddControllers()
+    // Enum'lar JSON'da da sayı değil okunabilir metin: "Active", "Completed".
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+app.UseExceptionHandler();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -30,3 +40,6 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+// Integration testlerde WebApplicationFactory<Program> için.
+public partial class Program;

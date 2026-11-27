@@ -44,6 +44,17 @@ public sealed class Customer : Entity
         UpdatedAt = now;
     }
 
+    /// <summary>Hesap sadece aktif müşteriye açılabilir; kural müşterinin kendisinde durur.</summary>
+    public Account OpenAccount(string accountNumber, DateTime now)
+    {
+        if (!IsActive)
+            throw new DomainException(DomainErrors.CustomerNotActive, "Pasif müşteriye hesap açılamaz.");
+
+        var account = Account.Open(Id, accountNumber, now);
+        _accounts.Add(account);
+        return account;
+    }
+
     public void Activate(DateTime now)
     {
         IsActive = true;

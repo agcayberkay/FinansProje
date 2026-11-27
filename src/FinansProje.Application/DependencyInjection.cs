@@ -1,0 +1,24 @@
+using FinansProje.Application.Accounts;
+using FinansProje.Application.Customers;
+using FluentValidation;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FinansProje.Application;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        services.AddScoped<ICustomerService, CustomerService>();
+        services.AddScoped<IAccountService, AccountService>();
+        services.AddSingleton<IAccountNumberGenerator, RandomAccountNumberGenerator>();
+
+        // Zaman soyutlaması: testlerde sabit bir saat verilebilir.
+        services.AddSingleton(TimeProvider.System);
+
+        // Bu assembly'deki tüm AbstractValidator<T> sınıflarını kaydeder.
+        services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly, includeInternalTypes: true);
+
+        return services;
+    }
+}
