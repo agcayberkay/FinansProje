@@ -21,6 +21,10 @@ public sealed class FinancialTransaction : Entity
     public long? SourceAccountId { get; private set; }
     public long? TargetAccountId { get; private set; }
     public string? Description { get; private set; }
+
+    /// <summary>Makine tarafından okunabilir başarısızlık kodu (ör. INSUFFICIENT_BALANCE); raporlarda gruplanır.</summary>
+    public string? FailureCode { get; private set; }
+
     public string? FailureReason { get; private set; }
 
     /// <summary>İstemcinin gönderdiği Idempotency-Key; aynı istek tekrar gelirse yeni işlem açılmaz.</summary>
@@ -99,11 +103,12 @@ public sealed class FinancialTransaction : Entity
         CompletedAt = now;
     }
 
-    public void MarkFailed(string reason, DateTime now)
+    public void MarkFailed(string code, string reason, DateTime now)
     {
         EnsurePending();
 
         Status = TransactionStatus.Failed;
+        FailureCode = code;
         FailureReason = reason;
         CompletedAt = now;
     }

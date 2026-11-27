@@ -42,6 +42,46 @@ export interface CreateCustomerRequest {
 
 export type UpdateCustomerRequest = Omit<CreateCustomerRequest, 'nationalId'>
 
+export type TransactionType = 'Deposit' | 'Withdrawal' | 'Transfer'
+export type TransactionStatus = 'Pending' | 'Completed' | 'Failed'
+
+export interface LedgerEntry {
+  accountNumber: string
+  direction: 'Debit' | 'Credit'
+  amount: number
+  balanceAfter: number
+  createdAt: string
+}
+
+export interface Transaction {
+  transactionNo: string
+  type: TransactionType
+  status: TransactionStatus
+  amount: number
+  sourceAccountNumber: string | null
+  targetAccountNumber: string | null
+  description: string | null
+  failureCode: string | null
+  failureReason: string | null
+  createdAt: string
+  completedAt: string | null
+  entries: LedgerEntry[]
+}
+
+/** Tutar string gönderilir: JS number (double) yerine backend decimal'e birebir çevrilir. */
+export interface AccountOperationRequest {
+  accountNumber: string
+  amount: string
+  description: string | null
+}
+
+export interface TransferRequest {
+  sourceAccountNumber: string
+  targetAccountNumber: string
+  amount: string
+  description: string | null
+}
+
 /** Backend'in hata formatı: RFC 7807 ProblemDetails + code alanı. */
 export interface ProblemDetails {
   title?: string
@@ -49,4 +89,6 @@ export interface ProblemDetails {
   detail?: string
   code?: string
   errors?: Record<string, string[]>
+  /** Başarısız (Failed) işlem kayda geçtiyse numarası. */
+  transactionNo?: string
 }

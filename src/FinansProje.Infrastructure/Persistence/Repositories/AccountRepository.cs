@@ -16,6 +16,19 @@ internal sealed class AccountRepository : IAccountRepository
     public Task<Account?> GetByNumberAsync(string accountNumber, CancellationToken cancellationToken) =>
         _db.Accounts.FirstOrDefaultAsync(a => a.AccountNumber == accountNumber, cancellationToken);
 
+    public async Task<IReadOnlyList<Account>> GetForUpdateAsync(
+        IReadOnlyCollection<string> accountNumbers, CancellationToken cancellationToken)
+    {
+        var numbers = accountNumbers.Distinct().ToArray();
+
+        // ORDER BY id: Postgres satırları bu sırayla kilitler. İki transfer aynı hesapları her zaman aynı
+        // sırayla kilitlemeye çalıştığı için döngüsel bekleme (deadlock) oluşamaz.
+        // FromSql parametreleri SQL parametresine çevirir (SQL injection yok).
+        return await _db.Accounts
+            .FromSql($"SELECT * FROM accounts WHERE account_number = ANY({numbers}) ORDER BY id FOR UPDATE")
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<bool> ExistsByNumberAsync(string accountNumber, CancellationToken cancellationToken) =>
         _db.Accounts.AnyAsync(a => a.AccountNumber == accountNumber, cancellationToken);
 

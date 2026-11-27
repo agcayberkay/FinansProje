@@ -86,6 +86,32 @@ Projede alınan teknik kararlar, gerekçeleri ve elenen alternatifler.
 - Zaman: `TimeProvider` sayesinde testlerde sabit bir saat verilebiliyor.
 - Enum'lar JSON'da da string (`JsonStringEnumConverter`).
 
+## K16. Para hareketleri ve kilitleme
+- **Akış:** Her işlem tek bir DB transaction'ı içinde çalışıyor (`IUnitOfWork.ExecuteInTransactionAsync`). Adımlar: `SET LOCAL lock_timeout = '5s'`, ardından `SELECT … FROM accounts WHERE account_number = ANY(@nums) ORDER BY id FOR UPDATE`, ardından `Complete()` ya da `MarkFailed()`, ardından `SaveChanges` ve `COMMIT`.
+- **Deadlock önleme:** Transferde iki hesap tek sorguda, `ORDER BY id` ile kilitleniyor. A→B ve B→A transferleri aynı sırayla kilitlemeye çalıştığı için döngüsel bekleme oluşmuyor.
+- **Isolation:** Postgres varsayılanı READ COMMITTED. `FOR UPDATE` ile kilidi alan işlem satırın en güncel hâlini okuyor.
+- **Tek hesaplı işlemler de aynı yolu kullanıyor.** Atomik `UPDATE … WHERE balance >= x` alternatifi elendi: tek ve tutarlı bir kod yolu tercih edildi, ayrıca ledger'a `BalanceAfter` yazmak için bakiyenin okunması gerekiyor.
+- **Pending:** Senkron işlemde Pending, transaction içindeki bellek durumu; DB'ye Completed ya da Failed olarak yazılıyor. Önce Pending kaydını commit'leyip sonra işlemek elendi: iki commit gerektiriyor ve askıda kalan kayıtlar için bir kurtarma işi lazım oluyor.
+- **Failed kaydı:** İş kuralına takılan işlemler (yetersiz bakiye, pasif hesap) `Failed` olarak, `failure_code` ve sebeple kaydediliyor; bakiyeler değişmiyor ve 422 dönüyor. Biçim hataları (400) ve olmayan hesap (404) kayda geçmiyor.
+- **Hata eşlemesi:** Deadlock (`40P01`) ve kilit zaman aşımı (`55P03`) 409 `CONCURRENCY_CONFLICT` olarak dönüyor. Hata durumunda ChangeTracker temizleniyor.
+
+## K17. Idempotency
+- `Idempotency-Key` header'ı zorunlu. Aynı key ile tekrar gelinirse ilk işlemin sonucu dönüyor ve `Idempotent-Replayed: true` header'ı ekleniyor. Aynı key farklı içerikle gelirse 422 `IDEMPOTENCY_KEY_REUSED`.
+- Aynı anda aynı key ile gelen istekler unique indekse (`ix_transactions_idempotency_key`) takılıyor; ikinci istek kazananın sonucunu dönüyor.
+- **Frontend:** Key form açıldığında üretiliyor. Ağ hatasında (sunucudan cevap gelmediğinde) aynı key korunuyor. Sunucu kesin bir cevap verdiyse yeni deneme yeni bir istek sayılıyor ve yeni key üretiliyor.
+
+## K18. Tutar
+- Validasyon: tutar > 0, en fazla 2 ondalık basamak, işlem başına en fazla 1.000.000 TL.
+- API tutarı string olarak da kabul ediyor (`JsonNumberHandling.AllowReadingFromString`). Frontend tutarı string gönderiyor, böylece JS double'ından kaynaklanan hassasiyet kaybı oluşmuyor.
+
+## K19. Doğrulanan eşzamanlılık senaryoları (elle, curl ile)
+| Senaryo | Sonuç |
+|---|---|
+| 1000 TL bakiyeden aynı anda 20 × 100 TL çekim | 10 × 201, 10 × 422, bakiye 0, eksi bakiye yok |
+| Aynı anda 20 × A→B ve 20 × B→A (10'ar TL) | 40 × 201, deadlock yok, bakiyeler korunuyor |
+| Aynı key ile aynı anda 10 istek | Tek işlem açıldı |
+| Ledger toplamı ile hesap bakiyesi | Eşleşiyor |
+
 ## K12. Connection string
 - **Seçilen:** Lokalde `dotnet user-secrets`, Docker'da `ConnectionStrings__Default` ortam değişkeni. Değer `appsettings.json` dosyasında yok.
 - **Neden:** Şifre repoya girmiyor. Ayar bulunamazsa uygulama başlarken açık bir hata mesajıyla duruyor (fail fast).

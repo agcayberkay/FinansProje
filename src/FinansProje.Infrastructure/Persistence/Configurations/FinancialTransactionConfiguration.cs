@@ -35,6 +35,7 @@ internal sealed class FinancialTransactionConfiguration : IEntityTypeConfigurati
         builder.Property(t => t.Status).IsRequired();
         builder.Property(t => t.Amount).IsRequired();
         builder.Property(t => t.Description).HasMaxLength(500);
+        builder.Property(t => t.FailureCode).HasMaxLength(50);
         builder.Property(t => t.FailureReason).HasMaxLength(500);
         builder.Property(t => t.IdempotencyKey).HasMaxLength(100);
 

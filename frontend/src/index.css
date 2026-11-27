@@ -147,6 +147,14 @@ tbody tr.clickable:hover { background: var(--primary-soft); }
 .hero-balance .label { opacity: 0.75; font-size: 14px; }
 .hero-balance .amount { font-size: 40px; font-weight: 700; margin: 6px 0 16px; font-variant-numeric: tabular-nums; }
 .hero-balance .number { font-family: Consolas, monospace; font-size: 16px; letter-spacing: 0.08em; display: flex; align-items: center; gap: 10px; }
+.hero-actions { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
+.hero-note { margin-top: 10px; font-size: 13px; color: #bfdbfe; }
+.btn-light { background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(255,255,255,0.22); }
+.btn-light:hover:not(:disabled) { background: rgba(255,255,255,0.24); }
+.op-summary { display: flex; justify-content: space-between; gap: 16px; padding: 12px 14px; background: var(--surface-muted); border: 1px solid var(--border); border-radius: 10px; font-size: 13px; }
+.op-summary .mono { font-size: 14px; margin-top: 2px; }
+.amount-in { color: var(--success); font-weight: 600; }
+.amount-out { color: var(--danger); font-weight: 600; }
 .hero-balance .btn-ghost { color: #bfdbfe; }
 .hero-balance .btn-ghost:hover { background: rgba(255,255,255,0.1); color: #fff; }
 

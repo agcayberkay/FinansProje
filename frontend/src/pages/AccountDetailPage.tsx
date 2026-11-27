@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { accountsApi, customersApi } from '../api/endpoints'
+import type { Transaction } from '../api/types'
+import { MoneyOperationModal, type MoneyOperation } from '../components/MoneyOperationModal'
 import { useToast } from '../components/Toast'
 import { ConfirmDialog, EmptyState, ErrorBox, Loading, StatusBadge } from '../components/ui'
 import { formatAccountNumber, formatDate, formatMoney } from '../utils/format'
@@ -12,6 +14,8 @@ export function AccountDetailPage() {
   const toast = useToast()
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [operation, setOperation] = useState<MoneyOperation>()
+  const [lastTransaction, setLastTransaction] = useState<Transaction>()
 
   const account = useAsync(() => accountsApi.get(accountNumber), [accountNumber])
   const customerId = account.data?.customerId
@@ -99,6 +103,18 @@ export function AccountDetailPage() {
               ⧉ Kopyala
             </button>
           </div>
+          <div className="hero-actions">
+            <button className="btn btn-light" onClick={() => setOperation('deposit')} disabled={!isActive}>
+              ↓ Para yatır
+            </button>
+            <button className="btn btn-light" onClick={() => setOperation('withdraw')} disabled={!isActive}>
+              ↑ Para çek
+            </button>
+            <button className="btn btn-light" onClick={() => setOperation('transfer')} disabled={!isActive}>
+              ⇄ Transfer
+            </button>
+          </div>
+          {!isActive && <div className="hero-note">Pasif hesapta para hareketi yapılamaz.</div>}
         </div>
 
         <div className="card">
@@ -135,15 +151,22 @@ export function AccountDetailPage() {
           </div>
         </div>
 
-        <div className="card">
-          <div className="card-header">
-            <h2>İşlemler</h2>
-          </div>
-          <EmptyState icon="⇄" title="Para hareketleri yakında">
-            <p>Para yatırma, çekme, transfer ve işlem geçmişi bir sonraki sürümde bu ekrana eklenecek.</p>
-          </EmptyState>
-        </div>
+        {lastTransaction && <LastTransactionCard transaction={lastTransaction} />}
       </div>
+
+      {operation && (
+        <MoneyOperationModal
+          operation={operation}
+          account={a}
+          onClose={() => setOperation(undefined)}
+          onCompleted={(transaction) => {
+            setOperation(undefined)
+            setLastTransaction(transaction)
+            toast(`İşlem tamamlandı: ${formatMoney(transaction.amount)}`)
+            account.reload()
+          }}
+        />
+      )}
 
       {confirming && (
         <ConfirmDialog
@@ -161,5 +184,71 @@ export function AccountDetailPage() {
         />
       )}
     </>
+  )
+}
+
+const typeLabels: Record<Transaction['type'], string> = {
+  Deposit: 'Para yatırma',
+  Withdrawal: 'Para çekme',
+  Transfer: 'Transfer',
+}
+
+function LastTransactionCard({ transaction: t }: { transaction: Transaction }) {
+  return (
+    <div className="card">
+      <div className="card-header">
+        <h2>Son işlem</h2>
+        <span className="badge badge-success">Tamamlandı</span>
+      </div>
+      <div className="card-body">
+        <dl className="info-grid" style={{ margin: 0 }}>
+          <div>
+            <dt>İşlem türü</dt>
+            <dd>{typeLabels[t.type]}</dd>
+          </div>
+          <div>
+            <dt>Tutar</dt>
+            <dd>{formatMoney(t.amount)}</dd>
+          </div>
+          <div>
+            <dt>İşlem no</dt>
+            <dd className="mono" style={{ fontSize: 12 }}>{t.transactionNo}</dd>
+          </div>
+          <div>
+            <dt>Tarih</dt>
+            <dd>{formatDate(t.completedAt)}</dd>
+          </div>
+          {t.description && (
+            <div>
+              <dt>Açıklama</dt>
+              <dd>{t.description}</dd>
+            </div>
+          )}
+        </dl>
+        <table style={{ marginTop: 18 }}>
+          <thead>
+            <tr>
+              <th>Hesap</th>
+              <th>Yön</th>
+              <th className="num">Tutar</th>
+              <th className="num">İşlem sonrası bakiye</th>
+            </tr>
+          </thead>
+          <tbody>
+            {t.entries.map((e) => (
+              <tr key={`${e.accountNumber}-${e.direction}`}>
+                <td className="mono">{formatAccountNumber(e.accountNumber)}</td>
+                <td>{e.direction === 'Credit' ? 'Giriş (alacak)' : 'Çıkış (borç)'}</td>
+                <td className={`num ${e.direction === 'Credit' ? 'amount-in' : 'amount-out'}`}>
+                  {e.direction === 'Credit' ? '+' : '−'}
+                  {formatMoney(e.amount)}
+                </td>
+                <td className="num">{formatMoney(e.balanceAfter)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   )
 }

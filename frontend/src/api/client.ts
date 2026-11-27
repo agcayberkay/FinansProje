@@ -5,11 +5,13 @@ export class ApiError extends Error {
   readonly status: number
   readonly code?: string
   readonly fieldErrors: Record<string, string>
+  readonly transactionNo?: string
 
   constructor(status: number, problem: ProblemDetails) {
     super(problem.detail ?? problem.title ?? 'Beklenmeyen bir hata oluştu.')
     this.status = status
     this.code = problem.code
+    this.transactionNo = problem.transactionNo
     this.fieldErrors = normalizeFieldErrors(problem.errors)
   }
 }

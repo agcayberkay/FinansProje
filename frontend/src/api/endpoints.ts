@@ -1,9 +1,12 @@
 import { request } from './client'
 import type {
   Account,
+  AccountOperationRequest,
   CreateCustomerRequest,
   Customer,
   PagedResult,
+  Transaction,
+  TransferRequest,
   UpdateCustomerRequest,
 } from './types'
 
@@ -27,6 +30,26 @@ export const customersApi = {
   listAccounts: (id: number) => request<Account[]>(`/customers/${id}/accounts`),
 
   openAccount: (id: number) => request<Account>(`/customers/${id}/accounts`, { method: 'POST' }),
+}
+
+/** Para hareketi yapan her istek Idempotency-Key taşır: aynı key tekrar gelirse yeni işlem açılmaz. */
+const withKey = (idempotencyKey: string, body: unknown): RequestInit => ({
+  method: 'POST',
+  headers: { 'Idempotency-Key': idempotencyKey },
+  body: json(body),
+})
+
+export const transactionsApi = {
+  deposit: (body: AccountOperationRequest, idempotencyKey: string) =>
+    request<Transaction>('/transactions/deposit', withKey(idempotencyKey, body)),
+
+  withdraw: (body: AccountOperationRequest, idempotencyKey: string) =>
+    request<Transaction>('/transactions/withdraw', withKey(idempotencyKey, body)),
+
+  transfer: (body: TransferRequest, idempotencyKey: string) =>
+    request<Transaction>('/transactions/transfer', withKey(idempotencyKey, body)),
+
+  get: (transactionNo: string) => request<Transaction>(`/transactions/${transactionNo}`),
 }
 
 export const accountsApi = {

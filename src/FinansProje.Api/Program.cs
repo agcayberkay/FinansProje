@@ -17,8 +17,13 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddControllers()
-    // Enum'lar JSON'da da sayı değil okunabilir metin: "Active", "Completed".
-    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+    .AddJsonOptions(o =>
+    {
+        // Enum'lar JSON'da da sayı değil okunabilir metin: "Active", "Completed".
+        o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        // Tutar "1250.50" gibi string olarak da gönderilebilir: JS number (double) hassasiyet kaybını önler.
+        o.JsonSerializerOptions.NumberHandling = JsonNumberHandling.AllowReadingFromString;
+    });
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();

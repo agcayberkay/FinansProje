@@ -29,6 +29,7 @@ internal sealed class GlobalExceptionHandler : IExceptionHandler
             NotFoundException ex => Problem(StatusCodes.Status404NotFound, "Kayıt bulunamadı", ex.Message, "NOT_FOUND"),
             ConflictException ex => Problem(StatusCodes.Status409Conflict, "Çakışma", ex.Message, ex.Code),
             DuplicateKeyException ex => Problem(StatusCodes.Status409Conflict, "Çakışma", ex.Message, "DUPLICATE_KEY"),
+            ConcurrencyConflictException ex => Problem(StatusCodes.Status409Conflict, "Eşzamanlılık çakışması", ex.Message, "CONCURRENCY_CONFLICT"),
             DomainException ex => Problem(StatusCodes.Status422UnprocessableEntity, "İş kuralı ihlali", ex.Message, ex.Code),
             _ => null
         };
