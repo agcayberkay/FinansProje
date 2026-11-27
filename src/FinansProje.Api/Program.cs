@@ -1,6 +1,13 @@
+using FinansProje.Infrastructure;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// Connection string şifre içerdiği için appsettings'te değil:
+// lokalde user-secrets, Docker'da ConnectionStrings__Default ortam değişkeni.
+var connectionString = builder.Configuration.GetConnectionString("Default")
+    ?? throw new InvalidOperationException("'ConnectionStrings:Default' ayarı bulunamadı.");
+
+builder.Services.AddInfrastructure(connectionString);
 
 builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle

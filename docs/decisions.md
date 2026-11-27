@@ -39,3 +39,33 @@ Projede alınan teknik kararlar, gerekçeleri ve elenen alternatifler.
 
 ## K8. Kapsam
 - Tek para birimi (TRY). Döviz çevrimi bilinçli olarak kapsam dışı bırakıldı.
+
+## K9. EF Core konfigürasyonu
+- **Seçilen:** Her entity için ayrı bir `IEntityTypeConfiguration` sınıfı, `ApplyConfigurationsFromAssembly` ile yükleniyor. Ortak kurallar (decimal hassasiyeti, enum'ların string olarak saklanması) `ConfigureConventions` içinde tek yerde tanımlı.
+- **Neden:** DbContext küçük kalıyor ve her sınıfın tek bir sorumluluğu oluyor (SRP).
+- **İsimlendirme:** `EFCore.NamingConventions` ile tablo ve kolon adları snake_case. Postgres'te elle SQL yazarken çift tırnak gerekmiyor.
+
+## K10. İndeksler
+| İndeks | Sorgu |
+|---|---|
+| `customers(national_id)` UNIQUE, `customers(email)` UNIQUE | Mükerrer kayıt engeli ve arama |
+| `accounts(account_number)` UNIQUE | Hesap numarasıyla arama |
+| `accounts(customer_id)` | Müşterinin hesapları. Postgres FK kolonlarına otomatik indeks açmaz |
+| `transactions(transaction_no)` UNIQUE | İşlem detayı |
+| `transactions(idempotency_key)` UNIQUE, partial | Çift işlemi DB seviyesinde engelliyor |
+| `transactions(source_account_id, created_at)` ve `(target_account_id, created_at)` | Hesap geçmişi: `source = @id OR target = @id`. Postgres iki indeksi BitmapOr ile birleştirebilir |
+| `transactions(created_at)` | Tarih aralıklı raporlar |
+| `ledger_entries(account_id, created_at)`, `(transaction_id)` | Ekstre ve işlem detayı |
+
+- İşlem geçmişi `ledger_entries` tablosundan değil `transactions` tablosundan okunuyor, çünkü başarısız işlemlerin ledger kaydı yok.
+- Bileşik indeksler FK kolonuyla başladığı için EF ayrıca tek kolonlu FK indeksi açmıyor; gereksiz indeks oluşmuyor.
+
+## K11. DB kısıtları (defense in depth)
+- `balance >= 0`, `amount > 0`, `balance_after >= 0`.
+- İşlem türü tutarlılığı: Deposit işleminde sadece hedef, Withdrawal'da sadece kaynak, Transfer'de ikisi de dolu ve birbirinden farklı.
+- `(status = 'Pending') = (completed_at IS NULL)`.
+- Tüm FK'ler `ON DELETE RESTRICT`. PK'ler `GENERATED ALWAYS AS IDENTITY`, yani elle id verilemiyor.
+
+## K12. Connection string
+- **Seçilen:** Lokalde `dotnet user-secrets`, Docker'da `ConnectionStrings__Default` ortam değişkeni. Değer `appsettings.json` dosyasında yok.
+- **Neden:** Şifre repoya girmiyor. Ayar bulunamazsa uygulama başlarken açık bir hata mesajıyla duruyor (fail fast).
