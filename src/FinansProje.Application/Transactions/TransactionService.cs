@@ -5,6 +5,7 @@ using FinansProje.Domain.Common;
 using FinansProje.Domain.Transactions;
 using FluentValidation;
 using FluentValidation.Results;
+using Microsoft.Extensions.Logging;
 
 namespace FinansProje.Application.Transactions;
 
@@ -29,8 +30,10 @@ internal sealed class TransactionService : ITransactionService
     private readonly IValidator<AccountOperationRequest> _operationValidator;
     private readonly IValidator<TransferRequest> _transferValidator;
     private readonly IValidator<TransactionHistoryRequest> _historyValidator;
+    private readonly ILogger<TransactionService> _logger;
 
     public TransactionService(
+        ILogger<TransactionService> logger,
         IAccountRepository accounts,
         ITransactionRepository transactions,
         IUnitOfWork unitOfWork,
@@ -46,6 +49,7 @@ internal sealed class TransactionService : ITransactionService
         _operationValidator = operationValidator;
         _transferValidator = transferValidator;
         _historyValidator = historyValidator;
+        _logger = logger;
     }
 
     private DateTime Now => _time.GetUtcNow().UtcDateTime;
@@ -130,11 +134,23 @@ internal sealed class TransactionService : ITransactionService
             var response = await _unitOfWork.ExecuteInTransactionAsync(
                 ct => ProcessAsync(operation, key, ct), cancellationToken);
 
+            // Yapılandırılmış log (commit sonrası): alanlar ayrı ayrı aranabilir. Kişisel veri (TCKN, ad) loglanmaz.
+            if (response.Status == TransactionStatus.Completed)
+                _logger.LogInformation(
+                    "İşlem tamamlandı {TransactionNo} {Type} {Amount} {Source} -> {Target}",
+                    response.TransactionNo, response.Type, response.Amount,
+                    response.SourceAccountNumber, response.TargetAccountNumber);
+            else
+                _logger.LogWarning(
+                    "İşlem başarısız {TransactionNo} {Type} {Amount} {FailureCode}",
+                    response.TransactionNo, response.Type, response.Amount, response.FailureCode);
+
             return new TransactionResult(response, Replayed: false);
         }
         catch (DuplicateKeyException ex) when (ex.ConstraintName == IdempotencyKeyConstraint)
         {
             // 3) Aynı key ile iki istek aynı anda geldi; unique indeks ikinciyi durdurdu. Kazananın sonucunu dön.
+            _logger.LogInformation("Eşzamanlı idempotent istek birleştirildi {IdempotencyKey}", key);
             var winner = await _transactions.GetDetailsByIdempotencyKeyAsync(key, cancellationToken)
                          ?? throw new InvalidOperationException("Idempotency kaydı bulunamadı.", ex);
             return Replay(winner, operation);

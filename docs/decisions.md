@@ -131,6 +131,28 @@ Projede alınan teknik kararlar, gerekçeleri ve elenen alternatifler.
 - **Ölçek notu:** Çok büyük veride rapor sorguları OLTP tablosunu yorar. Bu durumda günlük özet tablosu (materialized view ya da gece çalışan bir iş) veya okuma replikası kullanılır.
 - **Arayüz:** KPI kartları, kütüphanesiz SVG çubuk grafik (tek eksen, iki seri, lejant, hover ipucu, tablo görünümü), işlem dağılımı ve hata sebepleri, hesap bazlı tablo.
 
+## K22. Kimlik doğrulama ve yetkilendirme
+- **JWT Bearer:** `POST /api/auth/login` ile token alınıyor (HS256, 60 dakika, issuer/audience/lifetime doğrulanıyor, 30 sn clock skew).
+- **Varsayılan kapalı:** Fallback policy her endpoint için oturum açmış kullanıcı istiyor. Açık olanlar `[AllowAnonymous]` ile işaretli (login, `/health`).
+- **Roller:** Admin tüm işlemleri yapabiliyor. Viewer sadece okuyabiliyor. Yazma endpoint'leri (POST/PUT/PATCH) `[Authorize(Roles = "Admin")]`. Viewer ile yazma denemesi 403 dönüyor.
+- **Kullanıcılar:** Demo kapsamında kullanıcılar ayardan geliyor (user-secrets ya da ortam değişkeni; repoda yok). Şifre karşılaştırması SHA-256 + `FixedTimeEquals` ile sabit sürede yapılıyor; kullanıcı yoksa da aynı işlem yapılıyor, cevap süresinden kullanıcının var olup olmadığı anlaşılamıyor. Hata mesajı genel ("kullanıcı adı veya şifre hatalı"). **Production'da:** kullanıcı tablosu + PBKDF2/Argon2 hash (ASP.NET Core Identity) ya da harici kimlik sağlayıcı (OIDC).
+- **Fail fast:** JWT anahtarı 32 karakterden kısaysa ya da kullanıcı tanımlı değilse uygulama başlamıyor.
+- **Rate limiting:** Girişte IP başına dakikada 5 deneme (fixed window). Aşılırsa 429 ProblemDetails + `Retry-After`.
+
+## K23. Loglama, izlenebilirlik, sağlık
+- **Serilog** ile yapılandırılmış loglama: ayarlar `appsettings` içindeki `Serilog` bölümünde. `UseSerilogRequestLogging` her isteği tek satırda logluyor (metot, yol, durum, süre, kullanıcı).
+- **İş logları:** Tamamlanan işlemler Information, başarısızlar Warning seviyesinde; `TransactionNo`, tür, tutar ve hesaplar ayrı alanlar olarak yazılıyor. Kişisel veri (TCKN, ad) ve şifre loglanmıyor.
+- **traceId:** Her ProblemDetails yanıtına `traceId` ekleniyor. Kullanıcının gördüğü hata ile sunucu logu bu değerle eşleştiriliyor.
+- **Gövdesiz 401/403** yanıtları da `UseStatusCodePages` ile ProblemDetails formatına çevriliyor.
+- **Health check:** `/health` (anonim, DB bağlantısını da kontrol ediyor). Docker ve orchestrator'lar için.
+- **Güvenlik header'ları:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`.
+- **Swagger:** XML yorumlar API dokümanına giriyor. Bearer şeması tanımlı, Authorize butonuyla denenebiliyor.
+
+## K24. Panelde oturum
+- Giriş ekranı var. Token `sessionStorage`'da tutuluyor (sekme kapanınca siliniyor). Süre dolunca ya da API 401 dönünce otomatik çıkış yapılıyor ve giriş ekranına yönlendiriliyor. Girişten sonra kullanıcı geldiği sayfaya dönüyor.
+- Viewer rolünde yazma butonları gizleniyor. Asıl kontrol yine API'de (403); arayüz sadece kullanıcı deneyimi için.
+- **Daha sıkı alternatif:** HttpOnly + Secure + SameSite cookie. JS token'ı hiç göremediği için XSS ile token çalınamaz; bedeli CSRF koruması gerektirmesi.
+
 ## K12. Connection string
 - **Seçilen:** Lokalde `dotnet user-secrets`, Docker'da `ConnectionStrings__Default` ortam değişkeni. Değer `appsettings.json` dosyasında yok.
 - **Neden:** Şifre repoya girmiyor. Ayar bulunamazsa uygulama başlarken açık bir hata mesajıyla duruyor (fail fast).

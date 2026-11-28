@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { customersApi } from '../api/endpoints'
 import type { Account, Customer } from '../api/types'
 import { CustomerForm } from '../components/CustomerForm'
+import { useAuth } from '../auth/AuthContext'
 import { useToast } from '../components/Toast'
 import { ConfirmDialog, EmptyState, ErrorBox, Loading, Modal, StatusBadge } from '../components/ui'
 import { formatAccountNumber, formatDate, formatMoney, initials } from '../utils/format'
@@ -11,6 +12,7 @@ import { useAsync } from '../utils/useAsync'
 export function CustomerDetailPage() {
   const id = Number(useParams().id)
   const toast = useToast()
+  const { canWrite } = useAuth()
   const [editing, setEditing] = useState(false)
   const [confirmingStatus, setConfirmingStatus] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -67,17 +69,19 @@ export function CustomerDetailPage() {
             <p>Müşteri no #{c.id}</p>
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button className="btn btn-secondary" onClick={() => setEditing(true)}>
-            ✎ Düzenle
-          </button>
-          <button
-            className={`btn ${c.isActive ? 'btn-danger' : 'btn-success'}`}
-            onClick={() => setConfirmingStatus(true)}
-          >
-            {c.isActive ? 'Pasife al' : 'Aktifleştir'}
-          </button>
-        </div>
+        {canWrite && (
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button className="btn btn-secondary" onClick={() => setEditing(true)}>
+              ✎ Düzenle
+            </button>
+            <button
+              className={`btn ${c.isActive ? 'btn-danger' : 'btn-success'}`}
+              onClick={() => setConfirmingStatus(true)}
+            >
+              {c.isActive ? 'Pasife al' : 'Aktifleştir'}
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="stack">
@@ -161,6 +165,7 @@ interface AccountsSectionProps {
 }
 
 function AccountsSection({ customer, accounts, loading, error, onRetry, onOpen, busy }: AccountsSectionProps) {
+  const { canWrite } = useAuth()
   const totalBalance = accounts?.reduce((sum, a) => sum + a.balance, 0) ?? 0
   const activeCount = accounts?.filter((a) => a.status === 'Active').length ?? 0
 
@@ -186,14 +191,16 @@ function AccountsSection({ customer, accounts, loading, error, onRetry, onOpen, 
       <div className="card">
         <div className="card-header">
           <h2>Hesaplar</h2>
-          <button
-            className="btn btn-primary btn-sm"
-            onClick={onOpen}
-            disabled={busy || !customer.isActive}
-            title={customer.isActive ? undefined : 'Pasif müşteriye hesap açılamaz'}
-          >
-            + Yeni hesap aç
-          </button>
+          {canWrite && (
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={onOpen}
+              disabled={busy || !customer.isActive}
+              title={customer.isActive ? undefined : 'Pasif müşteriye hesap açılamaz'}
+            >
+              + Yeni hesap aç
+            </button>
+          )}
         </div>
         <div className="card-body">
           {!customer.isActive && (

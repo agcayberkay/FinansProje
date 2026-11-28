@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { customersApi } from '../api/endpoints'
 import { CustomerForm } from '../components/CustomerForm'
+import { useAuth } from '../auth/AuthContext'
 import { useToast } from '../components/Toast'
 import { EmptyState, ErrorBox, Loading, Modal, Pagination, StatusBadge } from '../components/ui'
 import { formatDate, initials } from '../utils/format'
@@ -10,6 +11,7 @@ import { useAsync } from '../utils/useAsync'
 export function CustomersPage() {
   const navigate = useNavigate()
   const toast = useToast()
+  const { canWrite } = useAuth()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [creating, setCreating] = useState(false)
@@ -23,9 +25,11 @@ export function CustomersPage() {
           <h1>Müşteriler</h1>
           <p>Müşteri kayıtlarını görüntüleyin, yeni müşteri ekleyin ve hesaplarını yönetin.</p>
         </div>
-        <button className="btn btn-primary" onClick={() => setCreating(true)}>
-          + Yeni müşteri
-        </button>
+        {canWrite && (
+          <button className="btn btn-primary" onClick={() => setCreating(true)}>
+            + Yeni müşteri
+          </button>
+        )}
       </div>
 
       <div className="card">

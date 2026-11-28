@@ -1,3 +1,5 @@
+using FinansProje.Api.Auth;
+using Microsoft.AspNetCore.Authorization;
 using FinansProje.Application.Common;
 using FinansProje.Application.Transactions;
 using FinansProje.Domain.Transactions;
@@ -26,6 +28,7 @@ public sealed class TransactionsController : ControllerBase
 
     /// <summary>Hesaba para yatırır.</summary>
     [HttpPost("deposit")]
+    [Authorize(Roles = Roles.Admin)]
     [ProducesResponseType<TransactionResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -38,6 +41,7 @@ public sealed class TransactionsController : ControllerBase
 
     /// <summary>Hesaptan para çeker.</summary>
     [HttpPost("withdraw")]
+    [Authorize(Roles = Roles.Admin)]
     [ProducesResponseType<TransactionResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -50,6 +54,7 @@ public sealed class TransactionsController : ControllerBase
 
     /// <summary>İki hesap arasında para transferi yapar.</summary>
     [HttpPost("transfer")]
+    [Authorize(Roles = Roles.Admin)]
     [ProducesResponseType<TransactionResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -101,6 +106,7 @@ public sealed class TransactionsController : ControllerBase
             Extensions =
             {
                 ["code"] = transaction.FailureCode,
+                ["traceId"] = System.Diagnostics.Activity.Current?.Id ?? HttpContext.TraceIdentifier,
                 ["transactionNo"] = transaction.TransactionNo,
                 ["transaction"] = transaction
             }

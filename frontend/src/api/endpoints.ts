@@ -18,6 +18,14 @@ import type {
 
 const json = (body: unknown) => JSON.stringify(body)
 
+export const authApi = {
+  login: (username: string, password: string) =>
+    request<{ accessToken: string; expiresAt: string; username: string; role: string }>('/auth/login', {
+      method: 'POST',
+      body: json({ username, password }),
+    }),
+}
+
 export const customersApi = {
   list: (page: number, pageSize: number) =>
     request<PagedResult<Customer>>(`/customers?page=${page}&pageSize=${pageSize}`),

@@ -1,3 +1,5 @@
+using FinansProje.Api.Auth;
+using Microsoft.AspNetCore.Authorization;
 using FinansProje.Application.Accounts;
 using FinansProje.Application.Common;
 using FinansProje.Application.Transactions;
@@ -38,6 +40,7 @@ public sealed class AccountsController : ControllerBase
 
     /// <summary>Hesabı aktif/pasif yapar. Pasif hesapta para hareketi yapılamaz.</summary>
     [HttpPatch("{accountNumber}/status")]
+    [Authorize(Roles = Roles.Admin)]
     [ProducesResponseType<AccountResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SetStatus(string accountNumber, UpdateStatusRequest request, CancellationToken cancellationToken) =>

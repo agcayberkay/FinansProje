@@ -4,6 +4,7 @@ import { ApiError } from '../api/client'
 import { accountsApi, customersApi } from '../api/endpoints'
 import { MoneyOperationModal, type MoneyOperation } from '../components/MoneyOperationModal'
 import { TransactionHistory } from '../components/TransactionHistory'
+import { useAuth } from '../auth/AuthContext'
 import { useToast } from '../components/Toast'
 import { ConfirmDialog, EmptyState, ErrorBox, Loading, StatusBadge } from '../components/ui'
 import { formatAccountNumber, formatDate, formatMoney } from '../utils/format'
@@ -12,6 +13,7 @@ import { useAsync } from '../utils/useAsync'
 export function AccountDetailPage() {
   const accountNumber = useParams().accountNumber ?? ''
   const toast = useToast()
+  const { canWrite } = useAuth()
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [operation, setOperation] = useState<MoneyOperation>()
@@ -88,9 +90,11 @@ export function AccountDetailPage() {
           </h1>
           <p>Güncel bakiye ve hesap bilgileri</p>
         </div>
-        <button className={`btn ${isActive ? 'btn-danger' : 'btn-success'}`} onClick={() => setConfirming(true)}>
-          {isActive ? 'Pasife al' : 'Aktifleştir'}
-        </button>
+        {canWrite && (
+          <button className={`btn ${isActive ? 'btn-danger' : 'btn-success'}`} onClick={() => setConfirming(true)}>
+            {isActive ? 'Pasife al' : 'Aktifleştir'}
+          </button>
+        )}
       </div>
 
       <div className="stack">
@@ -103,18 +107,20 @@ export function AccountDetailPage() {
               ⧉ Kopyala
             </button>
           </div>
-          <div className="hero-actions">
-            <button className="btn btn-light" onClick={() => setOperation('deposit')} disabled={!isActive}>
-              ↓ Para yatır
-            </button>
-            <button className="btn btn-light" onClick={() => setOperation('withdraw')} disabled={!isActive}>
-              ↑ Para çek
-            </button>
-            <button className="btn btn-light" onClick={() => setOperation('transfer')} disabled={!isActive}>
-              ⇄ Transfer
-            </button>
-          </div>
-          {!isActive && <div className="hero-note">Pasif hesapta para hareketi yapılamaz.</div>}
+          {canWrite && (
+            <div className="hero-actions">
+              <button className="btn btn-light" onClick={() => setOperation('deposit')} disabled={!isActive}>
+                ↓ Para yatır
+              </button>
+              <button className="btn btn-light" onClick={() => setOperation('withdraw')} disabled={!isActive}>
+                ↑ Para çek
+              </button>
+              <button className="btn btn-light" onClick={() => setOperation('transfer')} disabled={!isActive}>
+                ⇄ Transfer
+              </button>
+            </div>
+          )}
+          {canWrite && !isActive && <div className="hero-note">Pasif hesapta para hareketi yapılamaz.</div>}
         </div>
 
         <div className="card">

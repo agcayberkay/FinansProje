@@ -26,16 +26,36 @@ function normalizeFieldErrors(errors?: Record<string, string[]>): Record<string,
   return result
 }
 
+let authToken: string | null = null
+let onUnauthorized: (() => void) | null = null
+
+/** AuthProvider oturum açınca/kapatınca çağırır; her istek bu token'ı "Authorization: Bearer" olarak taşır. */
+export const setAuthToken = (token: string | null) => {
+  authToken = token
+}
+
+/** 401 gelince (token süresi doldu/geçersiz) çağrılır: oturum kapatılıp giriş ekranına gidilir. */
+export const setUnauthorizedHandler = (handler: () => void) => {
+  onUnauthorized = handler
+}
+
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response
   try {
     response = await fetch(`/api${path}`, {
       ...init,
-      headers: { 'Content-Type': 'application/json', ...init?.headers },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        ...init?.headers,
+      },
     })
   } catch {
     throw new ApiError(0, { detail: 'Sunucuya ulaşılamadı. API çalışıyor mu?' })
   }
+
+  // Giriş isteğinin kendi 401'i (yanlış şifre) formda gösterilir; diğer 401'ler oturumu kapatır.
+  if (response.status === 401 && authToken && !path.startsWith('/auth/login')) onUnauthorized?.()
 
   if (!response.ok) {
     const problem = (await response.json().catch(() => ({}))) as ProblemDetails

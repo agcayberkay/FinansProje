@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
 
 export function Layout() {
   const navigate = useNavigate()
+  const { session, logout } = useAuth()
   const [accountNumber, setAccountNumber] = useState('')
 
   const searchAccount = (e: FormEvent) => {
@@ -42,6 +44,18 @@ export function Layout() {
           <NavLink to="/reports">📊 Raporlar</NavLink>
         </nav>
 
+        {session && (
+          <div className="user-box">
+            <div className="avatar sm">{session.username.charAt(0).toUpperCase()}</div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="user-name">{session.username}</div>
+              <div className="user-role">{session.role === 'Admin' ? 'Yönetici' : 'Sadece görüntüleme'}</div>
+            </div>
+            <button className="btn btn-ghost btn-sm" onClick={logout} title="Çıkış yap" aria-label="Çıkış yap">
+              ⎋
+            </button>
+          </div>
+        )}
         <div className="sidebar-footer">.NET 8 · PostgreSQL · React</div>
       </aside>
 

@@ -1,3 +1,5 @@
+using FinansProje.Api.Auth;
+using Microsoft.AspNetCore.Authorization;
 using FinansProje.Application.Accounts;
 using FinansProje.Application.Common;
 using FinansProje.Application.Customers;
@@ -22,6 +24,7 @@ public sealed class CustomersController : ControllerBase
 
     /// <summary>Yeni müşteri oluşturur.</summary>
     [HttpPost]
+    [Authorize(Roles = Roles.Admin)]
     [ProducesResponseType<CustomerResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -46,6 +49,7 @@ public sealed class CustomersController : ControllerBase
 
     /// <summary>Müşteri bilgilerini günceller (TCKN değiştirilemez).</summary>
     [HttpPut("{id:long}")]
+    [Authorize(Roles = Roles.Admin)]
     [ProducesResponseType<CustomerResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -55,6 +59,7 @@ public sealed class CustomersController : ControllerBase
 
     /// <summary>Müşteriyi aktif/pasif yapar.</summary>
     [HttpPatch("{id:long}/status")]
+    [Authorize(Roles = Roles.Admin)]
     [ProducesResponseType<CustomerResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SetStatus(long id, UpdateStatusRequest request, CancellationToken cancellationToken) =>
@@ -62,6 +67,7 @@ public sealed class CustomersController : ControllerBase
 
     /// <summary>Müşteriye yeni hesap açar (TRY).</summary>
     [HttpPost("{id:long}/accounts")]
+    [Authorize(Roles = Roles.Admin)]
     [ProducesResponseType<AccountResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
