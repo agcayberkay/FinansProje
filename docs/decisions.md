@@ -153,6 +153,13 @@ Projede alınan teknik kararlar, gerekçeleri ve elenen alternatifler.
 - Viewer rolünde yazma butonları gizleniyor. Asıl kontrol yine API'de (403); arayüz sadece kullanıcı deneyimi için.
 - **Daha sıkı alternatif:** HttpOnly + Secure + SameSite cookie. JS token'ı hiç göremediği için XSS ile token çalınamaz; bedeli CSRF koruması gerektirmesi.
 
+## K25. Test stratejisi
+- **Unit (52 test):** domain kuralları (bakiye, durum makinesi, çift taraflı kayıt, "önce doğrula sonra uygula"), TCKN algoritması, validator'lar (tutar, sıralama beyaz listesi, tarih ve tutar aralığı), sayfalama, hesap no üretimi. DB yok, milisaniyeler içinde çalışıyor.
+- **Integration (36 test):** `WebApplicationFactory<Program>` ile gerçek uygulama (auth, middleware, EF Core) ve **Testcontainers** ile gerçek PostgreSQL 16. In-memory provider elendi: satır kilitleri, CHECK kısıtları, unique indeksler ve ham SQL raporları orada gerçekten test edilemez.
+- **Eşzamanlılık testleri:** 20 paralel çekim → tam 10 başarılı, bakiye 0. 40 çift yönlü paralel transfer → deadlock yok, toplam para korunuyor. Aynı key ile 10 paralel istek → tek işlem. Paralel karışık yük sonrası rapor neti = bakiye (mutabakat).
+- **Kırılgan olmayan testler:** Her test kendi müşteri ve hesaplarını açıyor (algoritmaya uygun benzersiz TCKN üretiliyor), testler birbirinin verisine bağımlı değil. Tek container tüm test sınıflarınca paylaşılıyor (`ICollectionFixture`) ve hız korunuyor.
+- **Kütüphane:** Sadece xUnit `Assert`. FluentAssertions v8'in lisansı ticari kullanımda ücretli olduğu için eklenmedi.
+
 ## K12. Connection string
 - **Seçilen:** Lokalde `dotnet user-secrets`, Docker'da `ConnectionStrings__Default` ortam değişkeni. Değer `appsettings.json` dosyasında yok.
 - **Neden:** Şifre repoya girmiyor. Ayar bulunamazsa uygulama başlarken açık bir hata mesajıyla duruyor (fail fast).
