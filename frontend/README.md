@@ -1,41 +1,40 @@
 # FinansProje Panel (React)
 
-Backend API'sini kullanan yönetim paneli: müşteri listeleme/oluşturma/güncelleme, aktif-pasif yönetimi, hesap açma ve hesap detayı.
+FinansProje API'sinin yönetim paneli: giriş, müşteri ve hesap yönetimi, para yatırma/çekme/transfer, filtreli işlem geçmişi ve grafikli raporlar.
 
-**Teknoloji:** React 19 + TypeScript + Vite + React Router. Ek UI kütüphanesi yok; stiller `src/index.css` içinde.
+**Teknoloji:** React 19 + TypeScript + Vite + React Router. Ek UI/grafik kütüphanesi yok (grafik SVG ile); stiller `src/index.css`.
 
 ## Çalıştırma
 
-1. API adresini ayarlayın: `.env.example` dosyasını `.env` olarak kopyalayın. Varsayılan değer `API_URL=https://localhost:7217` (Visual Studio "https" profili).
-2. API'yi başlatın (Visual Studio'da "https" profili veya):
+**Docker ile (önerilen):** repo kökünde `docker compose up -d --build` → http://localhost:3000 (nginx statik dosyaları sunar, `/api`'yi API container'ına iletir).
+
+**Geliştirme:**
 
 ```bash
-dotnet run --project ../src/FinansProje.Api --launch-profile https
-```
-
-3. Paneli başlatın:
-
-```bash
+cp .env.example .env     # API_URL=https://localhost:7217 (Visual Studio "https" profili)
 npm install
-npm run dev
+npm run dev              # http://localhost:5173
 ```
 
-Panel: http://localhost:5173
-
-> `.env` değiştirilirse `npm run dev` yeniden başlatılmalıdır (Vite ayarları başlangıçta okunur).
+`.env` değişirse `npm run dev` yeniden başlatılmalı.
 
 ## Yapı
 
 ```
 src/
-  api/          client.ts (fetch + ProblemDetails hata modeli), endpoints.ts, types.ts
-  components/   Layout, CustomerForm, Toast, ortak UI bileşenleri (ui.tsx)
-  pages/        CustomersPage, CustomerDetailPage, AccountDetailPage
-  utils/        format.ts (para/tarih/hesap no), useAsync.ts (yükleniyor/hata/veri)
+  api/          client.ts (fetch + token + ProblemDetails → ApiError), endpoints.ts, types.ts
+  auth/         AuthContext (oturum, rol, otomatik çıkış)
+  components/   Layout, CustomerForm, MoneyOperationModal, TransactionHistory, TransactionDetailModal,
+                FlowChart (SVG grafik), Toast, ui.tsx (Modal, Field, Pagination, …)
+  pages/        Login, Customers, CustomerDetail, AccountDetail, Transactions, Reports
+  utils/        format.ts (TRY, tarih, hesap no), labels.ts, useAsync.ts
 ```
 
 ## Tasarım kararları
 
-- **Vite proxy:** `/api` istekleri geliştirmede API'ye yönlendirilir; tarayıcı aynı origin'e istek attığı için CORS ayarı gerekmez.
-- **Hata modeli:** Backend'in ProblemDetails yanıtı `ApiError`'a çevrilir; alan hataları ilgili form alanının altında gösterilir.
-- **Doğrulama:** Asıl doğrulama backend'dedir; formdaki kontroller sadece hızlı geri bildirim içindir.
+- **Tek origin:** geliştirmede Vite proxy, Docker'da nginx `/api`'yi API'ye iletir → CORS gerekmez.
+- **Oturum:** token `sessionStorage`'da; süre dolunca veya 401'de otomatik çıkış. Viewer rolünde yazma butonları gizli (asıl kontrol API'de).
+- **Para:** tutarlar API'ye string gönderilir (JS `number` = double hassasiyet kaybı yok); gösterimde `Intl.NumberFormat`.
+- **Idempotency:** para hareketi formu açılınca bir `Idempotency-Key` üretilir; ağ hatasında aynı key ile tekrar denenir (çift işlem olmaz).
+- **Hata modeli:** ProblemDetails `errors` alanları ilgili form alanının altında gösterilir.
+- **Grafik:** tek eksen, iki seri, lejant, hover ipucu ve tablo görünümü (erişilebilirlik).

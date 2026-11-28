@@ -1,3 +1,8 @@
+# Tüm sistem tek komutla: docker compose up -d --build
+#   Panel:   http://localhost:3000   (WEB_PORT)
+#   API:     http://localhost:8080/swagger   (API_PORT)
+# Değerler .env dosyasından okunur (şablon: .env.example).
+
 services:
   db:
     image: postgres:16
@@ -16,6 +21,41 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: src/FinansProje.Api/Dockerfile
+    container_name: finans-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy   # DB bağlantı kabul etmeden API başlamaz
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: "Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      Database__MigrateOnStartup: "true"
+      Https__Redirect: "false"          # TLS ters proxy'de (nginx / load balancer) sonlanır
+      Swagger__Enabled: "true"          # değerlendirme kolaylığı için açık
+      Auth__Jwt__Key: ${JWT_KEY:?JWT_KEY .env içinde tanımlı olmalı}
+      Auth__Users__0__Username: ${ADMIN_USERNAME:?ADMIN_USERNAME tanımlı olmalı}
+      Auth__Users__0__Password: ${ADMIN_PASSWORD:?ADMIN_PASSWORD tanımlı olmalı}
+      Auth__Users__0__Role: Admin
+      Auth__Users__1__Username: ${VIEWER_USERNAME:-viewer}
+      Auth__Users__1__Password: ${VIEWER_PASSWORD:?VIEWER_PASSWORD tanımlı olmalı}
+      Auth__Users__1__Role: Viewer
+    ports:
+      - "${API_PORT:-8080}:8080"
+
+  web:
+    build:
+      context: ./frontend
+    container_name: finans-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "${WEB_PORT:-3000}:80"
 
 volumes:
   pgdata:

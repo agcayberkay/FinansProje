@@ -66,6 +66,10 @@ Projede alınan teknik kararlar, gerekçeleri ve elenen alternatifler.
 - `(status = 'Pending') = (completed_at IS NULL)`.
 - Tüm FK'ler `ON DELETE RESTRICT`. PK'ler `GENERATED ALWAYS AS IDENTITY`, yani elle id verilemiyor.
 
+## K12. Connection string
+- **Seçilen:** Lokalde `dotnet user-secrets`, Docker'da `ConnectionStrings__Default` ortam değişkeni. Değer `appsettings.json` dosyasında yok.
+- **Neden:** Şifre repoya girmiyor. Ayar bulunamazsa uygulama başlarken açık bir hata mesajıyla duruyor (fail fast).
+
 ## K13. Application katmanı ve veri erişimi
 - **Seçilen:** Özellik klasörleri (`Customers/`, `Accounts/`), her birinde servis arayüzü ve implementasyonu, DTO'lar (`record`) ve FluentValidation validator'ları. Her aggregate için özel bir repository (`ICustomerRepository`, `IAccountRepository`) ve `IUnitOfWork`. Arayüzler Application'da, implementasyonlar Infrastructure'da.
 - **Neden:** Application, EF Core'u bilmiyor (Dependency Inversion). İleride gerekecek özel sorgular (`SELECT ... FOR UPDATE`) repository'nin doğal yeri. Unit testte sahte repository kullanılabiliyor.
@@ -160,6 +164,11 @@ Projede alınan teknik kararlar, gerekçeleri ve elenen alternatifler.
 - **Kırılgan olmayan testler:** Her test kendi müşteri ve hesaplarını açıyor (algoritmaya uygun benzersiz TCKN üretiliyor), testler birbirinin verisine bağımlı değil. Tek container tüm test sınıflarınca paylaşılıyor (`ICollectionFixture`) ve hız korunuyor.
 - **Kütüphane:** Sadece xUnit `Assert`. FluentAssertions v8'in lisansı ticari kullanımda ücretli olduğu için eklenmedi.
 
-## K12. Connection string
-- **Seçilen:** Lokalde `dotnet user-secrets`, Docker'da `ConnectionStrings__Default` ortam değişkeni. Değer `appsettings.json` dosyasında yok.
-- **Neden:** Şifre repoya girmiyor. Ayar bulunamazsa uygulama başlarken açık bir hata mesajıyla duruyor (fail fast).
+## K26. Docker ve dağıtım
+- **Tek komut:** `docker compose up -d --build` ile db (postgres:16, healthcheck), api (.NET 8, multi-stage, root olmayan kullanıcı, 8080) ve web (node build → nginx, 80) ayağa kalkıyor.
+- **Sıralama:** API, DB `service_healthy` olmadan başlamıyor. Migration'lar açılışta tekrar denemeli olarak uygulanıyor (`Database__MigrateOnStartup`).
+- **Ayarlar:** `.env` dosyasından ortam değişkeni olarak geçiyor. `${JWT_KEY:?…}` ile eksik secret'ta compose başlamıyor (fail fast).
+- **Ağ:** nginx tek origin sunuyor (SPA + `/api` proxy) → CORS yok. `try_files` ile derin linkler (ör. `/customers/3`) çalışıyor; hash'li asset'ler 1 yıl önbellekte; güvenlik header'ları var.
+- **TLS:** Container içinde HTTP. TLS ters proxy ya da load balancer'da sonlanıyor (`Https__Redirect=false`).
+- **Katman önbelleği:** Dockerfile'da önce `.csproj` / `package*.json` kopyalanıp restore ediliyor; kod değişse bile paket katmanı önbellekten geliyor.
+- **`.gitattributes`:** Container'da çalışan dosyalar (`Dockerfile`, `*.conf`, `*.sh`) her zaman LF.

@@ -1,0 +1,8 @@
+# Satır sonları: repoda LF; Windows'ta çalışırken git gerektiğinde çevirir.
+* text=auto
+
+# Linux container'larında çalışan dosyalar her zaman LF (CRLF olursa "bad interpreter" vb. hatalar).
+*.sh          text eol=lf
+Dockerfile    text eol=lf
+*.conf        text eol=lf
+.env.example  text eol=lf
