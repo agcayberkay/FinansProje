@@ -29,6 +29,12 @@ internal sealed class AccountRepository : IAccountRepository
             .ToListAsync(cancellationToken);
     }
 
+    public Task<long?> GetIdByNumberAsync(string accountNumber, CancellationToken cancellationToken) =>
+        _db.Accounts
+            .Where(a => a.AccountNumber == accountNumber)
+            .Select(a => (long?)a.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
     public Task<bool> ExistsByNumberAsync(string accountNumber, CancellationToken cancellationToken) =>
         _db.Accounts.AnyAsync(a => a.AccountNumber == accountNumber, cancellationToken);
 

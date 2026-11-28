@@ -38,9 +38,7 @@ export function Layout() {
         <nav className="nav">
           <div className="nav-label">Yönetim</div>
           <NavLink to="/customers">👥 Müşteriler</NavLink>
-          <span className="disabled">
-            ⇄ İşlemler <span className="soon">yakında</span>
-          </span>
+          <NavLink to="/transactions">⇄ İşlemler</NavLink>
           <span className="disabled">
             📊 Raporlar <span className="soon">yakında</span>
           </span>

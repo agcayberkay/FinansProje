@@ -14,6 +14,7 @@ public interface ITransactionService
     Task<TransactionResult> WithdrawAsync(AccountOperationRequest request, string? idempotencyKey, CancellationToken cancellationToken);
     Task<TransactionResult> TransferAsync(TransferRequest request, string? idempotencyKey, CancellationToken cancellationToken);
     Task<TransactionResponse> GetAsync(Guid transactionNo, CancellationToken cancellationToken);
+    Task<PagedResult<TransactionListItem>> ListAsync(TransactionHistoryRequest request, CancellationToken cancellationToken);
 }
 
 internal sealed class TransactionService : ITransactionService
@@ -27,6 +28,7 @@ internal sealed class TransactionService : ITransactionService
     private readonly TimeProvider _time;
     private readonly IValidator<AccountOperationRequest> _operationValidator;
     private readonly IValidator<TransferRequest> _transferValidator;
+    private readonly IValidator<TransactionHistoryRequest> _historyValidator;
 
     public TransactionService(
         IAccountRepository accounts,
@@ -34,7 +36,8 @@ internal sealed class TransactionService : ITransactionService
         IUnitOfWork unitOfWork,
         TimeProvider time,
         IValidator<AccountOperationRequest> operationValidator,
-        IValidator<TransferRequest> transferValidator)
+        IValidator<TransferRequest> transferValidator,
+        IValidator<TransactionHistoryRequest> historyValidator)
     {
         _accounts = accounts;
         _transactions = transactions;
@@ -42,6 +45,7 @@ internal sealed class TransactionService : ITransactionService
         _time = time;
         _operationValidator = operationValidator;
         _transferValidator = transferValidator;
+        _historyValidator = historyValidator;
     }
 
     private DateTime Now => _time.GetUtcNow().UtcDateTime;
@@ -77,6 +81,34 @@ internal sealed class TransactionService : ITransactionService
     public async Task<TransactionResponse> GetAsync(Guid transactionNo, CancellationToken cancellationToken) =>
         await _transactions.GetDetailsAsync(transactionNo, cancellationToken)
         ?? throw new NotFoundException("İşlem", transactionNo);
+
+    public async Task<PagedResult<TransactionListItem>> ListAsync(
+        TransactionHistoryRequest request, CancellationToken cancellationToken)
+    {
+        await _historyValidator.ValidateAndThrowAsync(request, cancellationToken);
+
+        long? accountId = null;
+        if (!string.IsNullOrWhiteSpace(request.AccountNumber))
+        {
+            accountId = await _accounts.GetIdByNumberAsync(request.AccountNumber.Trim(), cancellationToken)
+                        ?? throw new NotFoundException("Hesap", request.AccountNumber);
+        }
+
+        var filter = new TransactionFilter(
+            accountId,
+            request.From?.UtcDateTime,
+            request.To?.UtcDateTime,
+            request.Type,
+            request.Status,
+            request.MinAmount,
+            request.MaxAmount,
+            string.Equals(request.SortBy, "amount", StringComparison.OrdinalIgnoreCase)
+                ? TransactionSortField.Amount
+                : TransactionSortField.CreatedAt,
+            Descending: !string.Equals(request.SortDirection, "asc", StringComparison.OrdinalIgnoreCase));
+
+        return await _transactions.ListAsync(filter, new PageRequest(request.Page, request.PageSize), cancellationToken);
+    }
 
     /// <summary>Üç işlem türünün ortak akışı.</summary>
     private sealed record Operation(

@@ -68,6 +68,23 @@ export interface Transaction {
   entries: LedgerEntry[]
 }
 
+/** Liste satırı (ledger kayıtları detay ekranında). */
+export type TransactionListItem = Omit<Transaction, 'entries' | 'failureReason'>
+
+export interface TransactionHistoryQuery {
+  accountNumber?: string
+  from?: string
+  to?: string
+  type?: TransactionType
+  status?: TransactionStatus
+  minAmount?: string
+  maxAmount?: string
+  page: number
+  pageSize: number
+  sortBy: 'createdAt' | 'amount'
+  sortDirection: 'asc' | 'desc'
+}
+
 /** Tutar string gönderilir: JS number (double) yerine backend decimal'e birebir çevrilir. */
 export interface AccountOperationRequest {
   accountNumber: string

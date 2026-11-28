@@ -1,3 +1,4 @@
+using FinansProje.Application.Common;
 using FinansProje.Application.Transactions;
 using FinansProje.Domain.Transactions;
 using Microsoft.AspNetCore.Mvc;
@@ -59,6 +60,17 @@ public sealed class TransactionsController : ControllerBase
         [FromHeader(Name = IdempotencyKeyHeader)] string? idempotencyKey,
         CancellationToken cancellationToken) =>
         ToActionResult(await _transactions.TransferAsync(request, idempotencyKey, cancellationToken));
+
+    /// <summary>
+    /// İşlem geçmişi: tarih aralığı, tür, durum ve tutar aralığına göre filtre; sayfalama ve sıralama.
+    /// accountNumber verilirse sadece o hesabın (gelen + giden) işlemleri döner.
+    /// </summary>
+    [HttpGet]
+    [ProducesResponseType<PagedResult<TransactionListItem>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> List([FromQuery] TransactionHistoryRequest request, CancellationToken cancellationToken) =>
+        Ok(await _transactions.ListAsync(request, cancellationToken));
 
     /// <summary>İşlem detayı (ledger kayıtlarıyla).</summary>
     [HttpGet("{transactionNo:guid}")]

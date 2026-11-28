@@ -6,6 +6,8 @@ import type {
   Customer,
   PagedResult,
   Transaction,
+  TransactionHistoryQuery,
+  TransactionListItem,
   TransferRequest,
   UpdateCustomerRequest,
 } from './types'
@@ -50,6 +52,15 @@ export const transactionsApi = {
     request<Transaction>('/transactions/transfer', withKey(idempotencyKey, body)),
 
   get: (transactionNo: string) => request<Transaction>(`/transactions/${transactionNo}`),
+
+  list: (query: TransactionHistoryQuery) => {
+    // Boş filtreler query string'e eklenmez.
+    const params = new URLSearchParams()
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== null && value !== '') params.set(key, String(value))
+    }
+    return request<PagedResult<TransactionListItem>>(`/transactions?${params}`)
+  },
 }
 
 export const accountsApi = {

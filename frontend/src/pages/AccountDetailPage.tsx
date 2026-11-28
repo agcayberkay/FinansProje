@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { accountsApi, customersApi } from '../api/endpoints'
-import type { Transaction } from '../api/types'
 import { MoneyOperationModal, type MoneyOperation } from '../components/MoneyOperationModal'
+import { TransactionHistory } from '../components/TransactionHistory'
 import { useToast } from '../components/Toast'
 import { ConfirmDialog, EmptyState, ErrorBox, Loading, StatusBadge } from '../components/ui'
 import { formatAccountNumber, formatDate, formatMoney } from '../utils/format'
@@ -15,7 +15,7 @@ export function AccountDetailPage() {
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [operation, setOperation] = useState<MoneyOperation>()
-  const [lastTransaction, setLastTransaction] = useState<Transaction>()
+  const [historyKey, setHistoryKey] = useState(0)
 
   const account = useAsync(() => accountsApi.get(accountNumber), [accountNumber])
   const customerId = account.data?.customerId
@@ -151,7 +151,7 @@ export function AccountDetailPage() {
           </div>
         </div>
 
-        {lastTransaction && <LastTransactionCard transaction={lastTransaction} />}
+        <TransactionHistory accountNumber={a.accountNumber} refreshKey={historyKey} />
       </div>
 
       {operation && (
@@ -161,7 +161,7 @@ export function AccountDetailPage() {
           onClose={() => setOperation(undefined)}
           onCompleted={(transaction) => {
             setOperation(undefined)
-            setLastTransaction(transaction)
+            setHistoryKey((k) => k + 1)
             toast(`İşlem tamamlandı: ${formatMoney(transaction.amount)}`)
             account.reload()
           }}
@@ -184,71 +184,5 @@ export function AccountDetailPage() {
         />
       )}
     </>
-  )
-}
-
-const typeLabels: Record<Transaction['type'], string> = {
-  Deposit: 'Para yatırma',
-  Withdrawal: 'Para çekme',
-  Transfer: 'Transfer',
-}
-
-function LastTransactionCard({ transaction: t }: { transaction: Transaction }) {
-  return (
-    <div className="card">
-      <div className="card-header">
-        <h2>Son işlem</h2>
-        <span className="badge badge-success">Tamamlandı</span>
-      </div>
-      <div className="card-body">
-        <dl className="info-grid" style={{ margin: 0 }}>
-          <div>
-            <dt>İşlem türü</dt>
-            <dd>{typeLabels[t.type]}</dd>
-          </div>
-          <div>
-            <dt>Tutar</dt>
-            <dd>{formatMoney(t.amount)}</dd>
-          </div>
-          <div>
-            <dt>İşlem no</dt>
-            <dd className="mono" style={{ fontSize: 12 }}>{t.transactionNo}</dd>
-          </div>
-          <div>
-            <dt>Tarih</dt>
-            <dd>{formatDate(t.completedAt)}</dd>
-          </div>
-          {t.description && (
-            <div>
-              <dt>Açıklama</dt>
-              <dd>{t.description}</dd>
-            </div>
-          )}
-        </dl>
-        <table style={{ marginTop: 18 }}>
-          <thead>
-            <tr>
-              <th>Hesap</th>
-              <th>Yön</th>
-              <th className="num">Tutar</th>
-              <th className="num">İşlem sonrası bakiye</th>
-            </tr>
-          </thead>
-          <tbody>
-            {t.entries.map((e) => (
-              <tr key={`${e.accountNumber}-${e.direction}`}>
-                <td className="mono">{formatAccountNumber(e.accountNumber)}</td>
-                <td>{e.direction === 'Credit' ? 'Giriş (alacak)' : 'Çıkış (borç)'}</td>
-                <td className={`num ${e.direction === 'Credit' ? 'amount-in' : 'amount-out'}`}>
-                  {e.direction === 'Credit' ? '+' : '−'}
-                  {formatMoney(e.amount)}
-                </td>
-                <td className="num">{formatMoney(e.balanceAfter)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
   )
 }

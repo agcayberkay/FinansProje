@@ -112,6 +112,15 @@ Projede alınan teknik kararlar, gerekçeleri ve elenen alternatifler.
 | Aynı key ile aynı anda 10 istek | Tek işlem açıldı |
 | Ledger toplamı ile hesap bakiyesi | Eşleşiyor |
 
+## K20. İşlem geçmişi
+- **Endpoint'ler:** `GET /api/transactions` (tüm işlemler, `accountNumber` filtresi isteğe bağlı) ve `GET /api/accounts/{accountNumber}/transactions` (hesap bazlı kısa yol). İkisi aynı servis metodunu kullanıyor.
+- **Filtreler:** `from` / `to` (offset'li ISO-8601, UTC'ye çevriliyor, iki uç da dahil), `type`, `status`, `minAmount` / `maxAmount`. Sayfalama `page` / `pageSize` (en fazla 100). Sıralama `sortBy` (createdAt | amount) ve `sortDirection` (asc | desc).
+- **Güvenlik:** Sıralama alanı beyaz listeyle sınırlı (validator + enum); kullanıcı girdisi asla doğrudan `ORDER BY`'a gitmiyor.
+- **Kararlı sayfalama:** Her sıralamaya ikinci anahtar olarak `Id` ekleniyor; aynı tarih ya da tutara sahip kayıtlar sayfalar arasında kaymıyor ya da tekrarlanmıyor.
+- **Performans:** Sonuç doğrudan DTO'ya projeksiyonla alınıyor (`TransactionListItem`, ledger kayıtları olmadan). Hesap filtresi `(source_account_id, created_at)` ve `(target_account_id, created_at)` indekslerini kullanıyor (BitmapOr).
+- **Bilinen bedel:** `COUNT(*)` büyük tablolarda maliyetli. Çok büyük veride keyset (cursor) sayfalama ve yaklaşık sayım bir alternatif; ödevin "sayfa numarası" beklentisi nedeniyle offset sayfalama seçildi.
+- **Arayüz:** Hesap detayında filtreli geçmiş tablosu (hesaba göre +/− yön ve karşı hesap). "İşlemler" sayfasında tüm işlemler. Satıra tıklayınca ledger kayıtlarıyla birlikte detay penceresi açılıyor.
+
 ## K12. Connection string
 - **Seçilen:** Lokalde `dotnet user-secrets`, Docker'da `ConnectionStrings__Default` ortam değişkeni. Değer `appsettings.json` dosyasında yok.
 - **Neden:** Şifre repoya girmiyor. Ayar bulunamazsa uygulama başlarken açık bir hata mesajıyla duruyor (fail fast).

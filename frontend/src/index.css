@@ -153,6 +153,19 @@ tbody tr.clickable:hover { background: var(--primary-soft); }
 .btn-light:hover:not(:disabled) { background: rgba(255,255,255,0.24); }
 .op-summary { display: flex; justify-content: space-between; gap: 16px; padding: 12px 14px; background: var(--surface-muted); border: 1px solid var(--border); border-radius: 10px; font-size: 13px; }
 .op-summary .mono { font-size: 14px; margin-top: 2px; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; padding: 14px 20px; border-bottom: 1px solid var(--border); background: var(--surface-muted); }
+.filters label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.filters input, .filters select { border: 1px solid var(--border); border-radius: 7px; padding: 7px 9px; font: inherit; font-size: 13px; background: var(--surface); min-width: 120px; color: var(--text); }
+.filters input:focus, .filters select:focus { outline: none; border-color: var(--primary); }
+.filter-actions { display: flex; gap: 8px; margin-left: auto; }
+th.sortable { cursor: pointer; user-select: none; }
+th.sortable:hover { color: var(--primary); }
+.ellipsis { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strike { text-decoration: line-through; }
+.badge-danger { background: var(--danger-soft); color: var(--danger); }
+.badge-warning { background: var(--warning-soft); color: #92400e; }
+.detail-head { display: flex; justify-content: space-between; align-items: center; }
+.detail-amount { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .amount-in { color: var(--success); font-weight: 600; }
 .amount-out { color: var(--danger); font-weight: 600; }
 .hero-balance .btn-ghost { color: #bfdbfe; }

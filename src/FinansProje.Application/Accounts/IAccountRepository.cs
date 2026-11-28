@@ -14,6 +14,8 @@ public interface IAccountRepository
     /// </summary>
     Task<IReadOnlyList<Account>> GetForUpdateAsync(IReadOnlyCollection<string> accountNumbers, CancellationToken cancellationToken);
 
+    Task<long?> GetIdByNumberAsync(string accountNumber, CancellationToken cancellationToken);
+
     Task<bool> ExistsByNumberAsync(string accountNumber, CancellationToken cancellationToken);
 
     /// <summary>Sadece okuma amaçlı (takip edilmeyen) liste.</summary>
