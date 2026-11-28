@@ -1,5 +1,9 @@
 import { request } from './client'
 import type {
+  AccountMovement,
+  PeriodReport,
+  ReportQuery,
+  SummaryReport,
   Account,
   AccountOperationRequest,
   CreateCustomerRequest,
@@ -53,14 +57,23 @@ export const transactionsApi = {
 
   get: (transactionNo: string) => request<Transaction>(`/transactions/${transactionNo}`),
 
-  list: (query: TransactionHistoryQuery) => {
-    // Boş filtreler query string'e eklenmez.
-    const params = new URLSearchParams()
-    for (const [key, value] of Object.entries(query)) {
-      if (value !== undefined && value !== null && value !== '') params.set(key, String(value))
-    }
-    return request<PagedResult<TransactionListItem>>(`/transactions?${params}`)
-  },
+  list: (query: TransactionHistoryQuery) =>
+    request<PagedResult<TransactionListItem>>(`/transactions?${toParams(query)}`),
+}
+
+export const reportsApi = {
+  summary: (query: ReportQuery) => request<SummaryReport>(`/reports/summary?${toParams(query)}`),
+  periodic: (query: ReportQuery) => request<PeriodReport>(`/reports/periodic?${toParams(query)}`),
+  accounts: (query: ReportQuery) => request<AccountMovement[]>(`/reports/accounts?${toParams(query)}`),
+}
+
+/** Boş filtreler query string'e eklenmez. */
+function toParams(query: object): URLSearchParams {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null && value !== '') params.set(key, String(value))
+  }
+  return params
 }
 
 export const accountsApi = {

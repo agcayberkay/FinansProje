@@ -4,6 +4,7 @@ import { EmptyState } from './components/ui'
 import { AccountDetailPage } from './pages/AccountDetailPage'
 import { CustomerDetailPage } from './pages/CustomerDetailPage'
 import { CustomersPage } from './pages/CustomersPage'
+import { ReportsPage } from './pages/ReportsPage'
 import { TransactionsPage } from './pages/TransactionsPage'
 
 export default function App() {
@@ -15,6 +16,7 @@ export default function App() {
         <Route path="customers/:id" element={<CustomerDetailPage />} />
         <Route path="accounts/:accountNumber" element={<AccountDetailPage />} />
         <Route path="transactions" element={<TransactionsPage />} />
+        <Route path="reports" element={<ReportsPage />} />
         <Route
           path="*"
           element={

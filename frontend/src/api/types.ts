@@ -68,6 +68,59 @@ export interface Transaction {
   entries: LedgerEntry[]
 }
 
+export type ReportPeriod = 'Daily' | 'Weekly' | 'Monthly'
+
+export interface ReportQuery {
+  accountNumber?: string
+  from?: string
+  to?: string
+  period?: ReportPeriod
+}
+
+export interface SummaryReport {
+  accountNumber: string | null
+  fromUtc: string
+  toUtc: string
+  totalInflow: number
+  totalOutflow: number
+  netFlow: number
+  transferVolume: number
+  depositCount: number
+  withdrawalCount: number
+  transferCount: number
+  completedCount: number
+  failedCount: number
+  successRate: number
+  failuresByCode: { code: string; count: number }[]
+}
+
+export interface PeriodReportItem {
+  periodStart: string
+  inflow: number
+  outflow: number
+  transferVolume: number
+  completedCount: number
+  failedCount: number
+}
+
+export interface PeriodReport {
+  accountNumber: string | null
+  period: ReportPeriod
+  fromUtc: string
+  toUtc: string
+  items: PeriodReportItem[]
+}
+
+export interface AccountMovement {
+  accountNumber: string
+  customerName: string
+  inflow: number
+  outflow: number
+  net: number
+  movementCount: number
+  currentBalance: number
+}
+
 /** Liste satırı (ledger kayıtları detay ekranında). */
 export type TransactionListItem = Omit<Transaction, 'entries' | 'failureReason'>
 

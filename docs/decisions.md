@@ -121,6 +121,16 @@ Projede alınan teknik kararlar, gerekçeleri ve elenen alternatifler.
 - **Bilinen bedel:** `COUNT(*)` büyük tablolarda maliyetli. Çok büyük veride keyset (cursor) sayfalama ve yaklaşık sayım bir alternatif; ödevin "sayfa numarası" beklentisi nedeniyle offset sayfalama seçildi.
 - **Arayüz:** Hesap detayında filtreli geçmiş tablosu (hesaba göre +/− yön ve karşı hesap). "İşlemler" sayfasında tüm işlemler. Satıra tıklayınca ledger kayıtlarıyla birlikte detay penceresi açılıyor.
 
+## K21. Raporlama
+- **Endpoint'ler:** `GET /api/reports/summary` (toplam giriş/çıkış, net, transfer hacmi, tür sayıları, başarılı/başarısız, başarı oranı, hata koduna göre dağılım), `GET /api/reports/periodic?period=daily|weekly|monthly` ve `GET /api/reports/accounts` (en hareketli 50 hesap). `accountNumber` verilirse rapor o hesabın bakış açısıyla hesaplanıyor.
+- **Hesaplama DB'de:** Ham SQL (`Database.SqlQuery<T>`) ve tek geçişte koşullu toplamlar (`SUM(...) FILTER (WHERE ...)`) kullanılıyor; satırlar belleğe çekilmiyor. Tüm değerler, dönem birimi dahil, SQL parametresi olarak gidiyor.
+- **Giriş/çıkış tanımı:** Sistem genelinde giriş = yatırma, çıkış = çekme (transfer sistem içi bir hareket olduğu için ayrı "hacim" olarak raporlanıyor). Hesap bazında giriş = hesaba gelen, çıkış = hesaptan giden.
+- **Saat dilimi:** Dönem sınırları `date_trunc(unit, created_at AT TIME ZONE 'Europe/Istanbul')` ile Türkiye saatine göre belirleniyor. Hafta pazartesi başlıyor (ISO). Hareket olmayan dönemler servis tarafında 0 ile dolduruluyor.
+- **Hesap raporu ledger'dan:** Sadece gerçekleşen hareketler (Credit = giriş, Debit = çıkış). `GROUP BY a.id, c.id`: PK'ye göre gruplandığı için diğer kolonlar fonksiyonel olarak bağımlı.
+- **Sınırlar:** Varsayılan aralıklar son 30 gün, 12 hafta ve 12 ay. En fazla 3 yıllık aralık; hesap raporu en fazla 50 satır (maliyet kontrolü).
+- **Ölçek notu:** Çok büyük veride rapor sorguları OLTP tablosunu yorar. Bu durumda günlük özet tablosu (materialized view ya da gece çalışan bir iş) veya okuma replikası kullanılır.
+- **Arayüz:** KPI kartları, kütüphanesiz SVG çubuk grafik (tek eksen, iki seri, lejant, hover ipucu, tablo görünümü), işlem dağılımı ve hata sebepleri, hesap bazlı tablo.
+
 ## K12. Connection string
 - **Seçilen:** Lokalde `dotnet user-secrets`, Docker'da `ConnectionStrings__Default` ortam değişkeni. Değer `appsettings.json` dosyasında yok.
 - **Neden:** Şifre repoya girmiyor. Ayar bulunamazsa uygulama başlarken açık bir hata mesajıyla duruyor (fail fast).

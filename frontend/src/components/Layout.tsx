@@ -39,9 +39,7 @@ export function Layout() {
           <div className="nav-label">Yönetim</div>
           <NavLink to="/customers">👥 Müşteriler</NavLink>
           <NavLink to="/transactions">⇄ İşlemler</NavLink>
-          <span className="disabled">
-            📊 Raporlar <span className="soon">yakında</span>
-          </span>
+          <NavLink to="/reports">📊 Raporlar</NavLink>
         </nav>
 
         <div className="sidebar-footer">.NET 8 · PostgreSQL · React</div>

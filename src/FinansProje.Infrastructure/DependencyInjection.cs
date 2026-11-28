@@ -1,6 +1,7 @@
 using FinansProje.Application.Accounts;
 using FinansProje.Application.Common;
 using FinansProje.Application.Customers;
+using FinansProje.Application.Reports;
 using FinansProje.Application.Transactions;
 using FinansProje.Infrastructure.Persistence;
 using FinansProje.Infrastructure.Persistence.Repositories;
@@ -26,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<IAccountRepository, AccountRepository>();
         services.AddScoped<ITransactionRepository, TransactionRepository>();
+        services.AddScoped<IReportRepository, ReportRepository>();
 
         return services;
     }
